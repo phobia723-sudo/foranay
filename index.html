@@ -148,21 +148,36 @@
 <script>
 
 // Telegram Mini App integration. In a regular browser, the game still works normally.
+
 (() => {
-  const tg = requestFullscreen().Telegram && requestFullscreen().Telegram.WebApp;
+  const tg = window.Telegram?.WebApp;
   if (!tg) return;
+
   tg.ready();
-  
+
+  // Разворачиваем Mini App на максимальную высоту
+  tg.expand();
+
+  // Запрашиваем настоящий полноэкранный режим
+  if (typeof tg.requestFullscreen === "function") {
+    tg.requestFullscreen();
+  }
+
   try {
     tg.setHeaderColor("#0c0e1b");
     tg.setBackgroundColor("#0c0e1b");
   } catch (_) {}
-  const user = tg.initDataUnsafe && tg.initDataUnsafe.user;
-  if (user && user.first_name) {
+
+  const user = tg.initDataUnsafe?.user;
+
+  if (user?.first_name) {
     const title = document.querySelector("h1");
-    if (title) title.textContent = `Привет, ${user.first_name}!`;
+    if (title) {
+      title.textContent = `Привет, ${user.first_name}!`;
+    }
   }
 })();
+
 
 (() => {
   const tgUserId = window.Telegram?.WebApp?.initDataUnsafe?.user?.id;
