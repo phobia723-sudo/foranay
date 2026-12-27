@@ -149,7 +149,7 @@
 
 // Telegram Mini App integration. In a regular browser, the game still works normally.
 (() => {
-  const tg = window.Telegram && window.Telegram.WebApp;
+  const tg = requestFullscreen().Telegram && requestFullscreen().Telegram.WebApp;
   if (!tg) return;
   tg.ready();
   
