@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="theme-color" content="#101225">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>NEON CLICKER</title>
   <script src="https://telegram.org/js/telegram-web-app.js?65"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -363,6 +363,25 @@
   },1000);
   render();
 })();
+
+// Prevent accidental page zoom on touch devices (where the WebView permits it).
+document.addEventListener("dblclick", (event) => {
+  event.preventDefault();
+}, { passive: false });
+
+for (const gesture of ["gesturestart", "gesturechange", "gestureend"]) {
+  document.addEventListener(gesture, (event) => {
+    event.preventDefault();
+  }, { passive: false });
+}
+
+// Prevent multi-touch pinch zoom in browsers that support this touch-event behavior.
+document.addEventListener("touchmove", (event) => {
+  if (event.touches && event.touches.length > 1) {
+    event.preventDefault();
+  }
+}, { passive: false });
+
 </script>
 </body>
 </html>
