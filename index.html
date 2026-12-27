@@ -16,7 +16,14 @@
       --text: #f4f5ff; --muted: #9da4c7; --cyan: #62e7ff; --purple: #a78bfa;
       --green: #67f5b2; --pink: #ff76bd;
     }
-    * { box-sizing: border-box; }
+    html, body {
+      touch-action: manipulation;
+      -ms-touch-action: manipulation;
+    }
+    * {
+      box-sizing: border-box;
+      touch-action: manipulation;
+    }
     body {
       margin: 0; padding-top: var(--tg-safe-area-inset-top, 0px); padding-bottom: var(--tg-safe-area-inset-bottom, 0px); min-height: 100vh; color: var(--text); font-family: Inter, system-ui, sans-serif;
       background: radial-gradient(ellipse at 50% -10%, #29235a 0, transparent 42%),
@@ -380,6 +387,17 @@ document.addEventListener("touchmove", (event) => {
   if (event.touches && event.touches.length > 1) {
     event.preventDefault();
   }
+}, { passive: false });
+
+
+// Дополнительная защита от двойного тапа, если WebView игнорирует touch-action.
+let lastTouchEnd = 0;
+document.addEventListener("touchend", (event) => {
+  const now = Date.now();
+  if (now - lastTouchEnd <= 300) {
+    event.preventDefault();
+  }
+  lastTouchEnd = now;
 }, { passive: false });
 
 </script>
