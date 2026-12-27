@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#17142e">
+<title>STARLIGHT — A Secret World for Anya</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#17142e;--purple:#a77be9;--pink:#f0b5db;--gold:#f8d990;--white:#fff5ff;--muted:#c5b5df}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--white);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;touch-action:none;user-select:none}
+#app{position:relative;height:100dvh;width:100%;max-width:650px;margin:auto;overflow:hidden;background:radial-gradient(ellipse at 50% 20%,#49396e 0%,transparent 55%),linear-gradient(180deg,#17142e,#30234e 70%,#17142e)}
+canvas{position:absolute;inset:0;width:100%;height:100%;z-index:0}
+.hidden{display:none!important}
+.screen{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:28px;overflow-y:auto;background:rgba(18,15,38,.78);backdrop-filter:blur(7px);animation:appear .55s ease}
+.eyebrow{color:#d3b2ff;font-size:10px;letter-spacing:4px;margin-bottom:20px}
+h1{font-family:Georgia,serif;font-size:clamp(35px,10vw,55px);line-height:1.15;font-weight:normal;color:#fff2ff;text-shadow:0 0 25px #b58aff;margin:0 0 15px}
+h2{font-family:Georgia,serif;font-weight:normal;color:#f3d9ff;font-size:25px}
+p{max-width:340px;color:#d2c4e7;font-size:14px;line-height:1.8}
+button{font:inherit;cursor:pointer}
+.primary{border:1px solid #ffffff44;border-radius:15px;background:linear-gradient(120deg,#b080ee,#7955b9);color:white;padding:16px 23px;width:min(100%,310px);margin-top:16px;box-shadow:0 0 24px #a77be955}
+.secondary{border:1px solid #ffffff2c;border-radius:13px;background:#ffffff12;color:#e5d7fa;padding:13px;width:min(100%,310px);margin-top:9px}
+.primary:active,.secondary:active{transform:scale(.97)}
+.small{font-size:11px;color:#aa99c6;margin-top:22px}
+#hud{position:absolute;z-index:2;top:max(18px,env(safe-area-inset-top));left:0;width:100%;padding:0 15px;display:flex;justify-content:space-between;align-items:center;gap:7px;pointer-events:none}
+.stat{border:1px solid #ffffff25;background:#211b3bcf;border-radius:30px;padding:10px 12px;font-size:12px;color:white;backdrop-filter:blur(10px)}
+#inventoryButton{pointer-events:auto;border:1px solid #ffffff35;border-radius:30px;padding:10px 13px;background:#34284fcf;color:white;font-size:12px}
+#levelName{position:absolute;top:78px;width:100%;z-index:2;text-align:center;color:#dfc9ff;letter-spacing:2px;font-size:10px;pointer-events:none}
+#instruction{position:absolute;z-index:2;bottom:max(25px,env(safe-area-inset-bottom));width:100%;text-align:center;color:#d8c8ed;font-size:11px;pointer-events:none}
+.panel{background:#29213fee;border:1px solid #ffffff25;border-radius:22px;padding:23px;width:min(100%,360px);box-shadow:0 10px 50px #09071488}
+.inventory-item{display:flex;align-items:flex-start;gap:12px;text-align:left;border-bottom:1px solid #ffffff15;padding:12px 0;color:#e8dcf7;font-size:13px}
+.inventory-item:last-child{border:0}
+.inventory-icon{font-size:25px;width:38px;flex-shrink:0}
+#toast{position:absolute;z-index:4;top:125px;left:50%;transform:translateX(-50%);background:#47345f;border:1px solid #e8c9ff66;border-radius:15px;padding:13px 18px;width:max-content;max-width:90%;text-align:center;font-size:13px;box-shadow:0 0 25px #b080ee55;animation:appear .3s ease;pointer-events:none}
+#progressBar{position:absolute;z-index:2;top:112px;left:12%;width:76%;height:4px;border-radius:5px;background:#ffffff25;overflow:hidden}
+#progressFill{height:100%;width:0%;background:linear-gradient(90deg,#c59aff,#ffe2a5);transition:width .3s}
+#secret{font-family:Georgia,serif;color:#f6dfff;line-height:1.8;font-size:16px;margin-top:18px;white-space:pre-line}
+@keyframes appear{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes glow{0%,100%{text-shadow:0 0 10px #d9aaff}50%{text-shadow:0 0 30px #f4caff}}
+</style>
+</head>
+<body>
+<div id="app">
+<canvas id="world"></canvas>
+
+<div id="hud" class="hidden">
+  <div class="stat">✨ <span id="score">0</span>/<span id="target">4</span></div>
+  <div class="stat">💗 <span id="heartCount">0</span></div>
+  <button id="inventoryButton">🎒 Сокровища</button>
+</div>
+<div id="levelName" class="hidden"></div>
+<div id="progressBar" class="hidden"><div id="progressFill"></div></div>
+<div id="instruction" class="hidden">Двигайся за магией — собери все сокровища ✨</div>
+<div id="toast" class="hidden"></div>
+
+<section id="intro" class="screen">
+  <div class="eyebrow">A SECRET WORLD FOR ANYA</div>
+  <div style="font-size:65px;animation:glow 3s infinite">✦</div>
+  <h1>STARLIGHT</h1>
+  <p>Привет, Аня.<br>Где-то между звёздами существует один маленький мир, который сегодня ждёт именно тебя.</p>
+  <p>Готова узнать его секрет?</p>
+  <button class="primary" id="startButton">Открыть волшебный мир ✨</button>
+  <div class="small">FIVE WORLDS · FIVE LITTLE SECRETS</div>
+</section>
+
+<section id="chapter" class="screen hidden">
+  <div class="eyebrow" id="chapterNumber">CHAPTER 01</div>
+  <div style="font-size:58px" id="chapterIcon">💎</div>
+  <h1 id="chapterTitle">Сокровищница</h1>
+  <p id="chapterDescription"></p>
+  <button class="primary" id="enterButton">Отправиться дальше →</button>
+</section>
+
+<section id="inventoryScreen" class="screen hidden">
+  <div class="panel">
+    <div class="eyebrow">YOUR MAGICAL COLLECTION</div>
+    <h2>Собранные сокровища</h2>
+    <div id="inventoryList"></div>
+    <button class="primary" id="closeInventory">Продолжить ✨</button>
+  </div>
+</section>
+
+<section id="finalScreen" class="screen hidden">
+  <div class="eyebrow">THE LAST SECRET</div>
+  <div style="font-size:65px;animation:glow 2s infinite">💜</div>
+  <h1>Ты нашла всё!</h1>
+  <p>Пять миров, множество звёзд и маленьких сокровищ. Но осталось кое-что ещё...</p>
+  <button class="primary" id="openChest">Открыть таинственный сундук 🎁</button>
+  <div id="secret" class="hidden"></div>
+  <button class="secondary hidden" id="restartButton">Начать сначала</button>
+</section>
+</div>
+
+<script>
+"use strict";
+const tg = window.Telegram?.WebApp;
+tg?.ready(); tg?.expand();
+try { tg?.setHeaderColor("#17142e"); tg?.setBackgroundColor("#17142e"); } catch(e) {}
+
+const SECRET_SURPRISE = {
+  title: "Один маленький секрет...",
+  message: "Аня, этот мир был создан специально для тебя. Мне хотелось подарить тебе нечто необычное и оставить немного волшебства в твоём дне.\\n\\nНо настоящий сюрприз находится за пределами этой сказки. Он ждёт тебя впереди. 💜"
+};
+
+const levels = [
+ {title:"Сокровищница",subtitle:"THE TREASURE ROOM",icon:"💎",description:"Говорят, здесь хранятся украшения, которые способны исполнять маленькие желания. Найди четыре магические подвески.",target:4,item:"💎",reward:"Волшебный браслет",rewardIcon:"📿",rewardText:"Кажется, украшений много не бывает... Даже если у тебя уже есть четыре браслета. ♡",color:"#e8a9e8"},
+ {title:"Мастерская мечты",subtitle:"THE ARTIST'S DREAM",icon:"🎨",description:"В этой мастерской оживают рисунки. Собери пять звёздных красок, чтобы создать своё созвездие.",target:5,item:"✦",reward:"Созвездие мечты",rewardIcon:"🌌",rewardText:"В каждом человеке есть свой особенный мир. Пусть твоя фантазия никогда не заканчивается.",color:"#bca4ff"},
+ {title:"Лаборатория чудес",subtitle:"THE MAGIC LAB",icon:"🧪",description:"Здесь смешивают не формулы, а чудеса. Найди четыре волшебных эликсира.",target:4,item:"🧪",reward:"Эликсир вдохновения",rewardIcon:"🧪",rewardText:"Даже у самой волшебной лаборатории есть свои любимые рецепты. А некоторые вкусы лучше других. ✨",color:"#9bd5dc"},
+ {title:"Лес желаний",subtitle:"THE FOREST OF WISHES",icon:"🌙",description:"В этом лесу живут тысячи светлячков. Поймай шесть огоньков и загадай желание.",target:6,item:"🦋",reward:"Светлячок желания",rewardIcon:"✨",rewardText:"Пусть у тебя всегда будет место, куда хочется возвращаться, и люди, рядом с которыми тепло.",color:"#a9e6d3"},
+ {title:"Звёздное сердце",subtitle:"THE STAR HEART",icon:"💜",description:"Последний мир. Собери пять осколков сердца, чтобы открыть самый главный секрет.",target:5,item:"💜",reward:"Звёздное сердце",rewardIcon:"💖",rewardText:"Самые красивые вещи не всегда можно увидеть. Иногда их можно только почувствовать.",color:"#f0a8d7"}
+];
+
+const $ = id => document.getElementById(id);
+const canvas = $("world"), ctx = canvas.getContext("2d");
+const screens = [$("intro"),$("chapter"),$("inventoryScreen"),$("finalScreen")];
+const STORAGE_KEY = "starlight_anya_v2";
+
+let W=0,H=0,dpr=1,currentLevel=0,collected=0,heartCount=0;
+let inventory=[],objects=[],particles=[],backgroundStars=[];
+let running=false,lastTime=0,spawnTimer=0,toastTimer=null,chapterMode="enter";
+const player={x:0,y:0,targetX:0};
+
+function saveGame(){
+ try{localStorage.setItem(STORAGE_KEY,JSON.stringify({currentLevel,heartCount,inventory}));}catch(e){}
+}
+function loadGame(){
+ try{
+  const s=JSON.parse(localStorage.getItem(STORAGE_KEY));
+  if(!s)return;
+  currentLevel=Math.min(Math.max(0,Number(s.currentLevel)||0),4);
+  heartCount=Math.max(0,Number(s.heartCount)||0);
+  inventory=Array.isArray(s.inventory)?s.inventory:[];
+ }catch(e){}
+}
+function resize(){
+ W=window.innerWidth;H=window.innerHeight;dpr=Math.min(window.devicePixelRatio||1,2);
+ canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+ player.y=H-115;if(!player.x){player.x=W/2;player.targetX=W/2;}
+ backgroundStars=Array.from({length:90},()=>({x:Math.random()*W,y:Math.random()*H,size:.4+Math.random()*1.8,phase:Math.random()*Math.PI*2}));
+}
+window.addEventListener("resize",resize);resize();
+
+function drawBackground(time){
+ const level=levels[Math.min(currentLevel,4)];
+ ctx.clearRect(0,0,W,H);
+ const g=ctx.createLinearGradient(0,0,0,H);
+ g.addColorStop(0,"#17142e");g.addColorStop(.55,"#302347");g.addColorStop(1,"#17142e");
+ ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ const glow=ctx.createRadialGradient(W*.5,H*.38,5,W*.5,H*.38,H*.7);
+ glow.addColorStop(0,level.color+"35");glow.addColorStop(1,"transparent");
+ ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
+ backgroundStars.forEach(s=>{
+  ctx.globalAlpha=.3+.7*Math.sin(time/900+s.phase)**2;
+  ctx.fillStyle="#fff2ff";ctx.beginPath();ctx.arc(s.x,s.y,s.size,0,Math.PI*2);ctx.fill();
+ });
+ ctx.globalAlpha=1;ctx.shadowBlur=35;ctx.shadowColor=level.color;ctx.fillStyle="#fff0d9";
+ ctx.beginPath();ctx.arc(W-60,170,23,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+}
+function drawPlayer(){
+ ctx.save();ctx.translate(player.x,player.y);ctx.shadowBlur=35;ctx.shadowColor="#e2baff";
+ ctx.fillStyle="#d9b8ff";ctx.beginPath();ctx.arc(0,0,24,0,Math.PI*2);ctx.fill();
+ ctx.shadowBlur=0;ctx.font="30px Arial";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("🧚",0,0);ctx.restore();
+}
+function createParticles(x,y,color){
+ for(let i=0;i<16;i++){const a=Math.random()*Math.PI*2,s=35+Math.random()*140;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.8,maxLife:.8,color});}
+}
+function updateParticles(dt){
+ particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;ctx.globalAlpha=Math.max(0,p.life/p.maxLife);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);ctx.fill();});
+ ctx.globalAlpha=1;particles=particles.filter(p=>p.life>0);
+}
+function spawnObject(){
+ const level=levels[currentLevel],bonus=Math.random()<.22;
+ objects.push({x:25+Math.random()*(W-50),y:-35,speed:90+Math.random()*85,rotation:Math.random()*6,type:bonus?"heart":"main",emoji:bonus?"💗":level.item,size:bonus?25:27});
+}
+function drawObjects(dt){
+ objects.forEach(o=>{
+  o.y+=o.speed*dt;o.rotation+=dt*1.2;
+  ctx.save();ctx.translate(o.x,o.y);ctx.rotate(o.rotation*.1);
+  ctx.shadowBlur=20;ctx.shadowColor=o.type==="heart"?"#ff9bcf":levels[currentLevel].color;
+  ctx.font=`${o.size}px Arial`;ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(o.emoji,0,0);ctx.restore();
+  if(Math.hypot(o.x-player.x,o.y-player.y)<37){
+   o.collected=true;createParticles(o.x,o.y,o.type==="heart"?"#ffb2dc":"#e4c4ff");
+   if(o.type==="heart"){heartCount++;$("heartCount").textContent=heartCount;showToast("Найдено маленькое сердечко 💗");}
+   else{
+    collected++;$("score").textContent=collected;
+    $("progressFill").style.width=(collected/levels[currentLevel].target*100)+"%";
+    if(collected>=levels[currentLevel].target){running=false;tg?.HapticFeedback?.notificationOccurred("success");setTimeout(completeLevel,650);}
+   }
+   tg?.HapticFeedback?.impactOccurred("light");
+  }
+ });
+ objects=objects.filter(o=>o.y<H+50&&!o.collected);
+}
+function loop(time){
+ if(!running)return;
+ const dt=Math.min((time-lastTime)/1000,.04);lastTime=time;
+ drawBackground(time);spawnTimer+=dt;if(spawnTimer>.65){spawnObject();spawnTimer=0;}
+ player.x+=(player.targetX-player.x)*Math.min(1,dt*12);
+ player.x=Math.max(25,Math.min(W-25,player.x));
+ drawObjects(dt);updateParticles(dt);drawPlayer();
+ if(running)requestAnimationFrame(loop);
+}
+function showToast(message){
+ $("toast").textContent=message;$("toast").classList.remove("hidden");clearTimeout(toastTimer);
+ toastTimer=setTimeout(()=>$("toast").classList.add("hidden"),1800);
+}
+function showScreen(screen){screens.forEach(s=>s.classList.add("hidden"));if(screen)screen.classList.remove("hidden");}
+function startStory(){loadGame();openChapter();}
+function openChapter(){
+ running=false;objects=[];particles=[];
+ ["hud","levelName","progressBar","instruction"].forEach(id=>$(id).classList.add("hidden"));
+ if(currentLevel>=levels.length){showScreen($("finalScreen"));return;}
+ chapterMode="enter";const l=levels[currentLevel];
+ $("chapterNumber").textContent=`CHAPTER 0${currentLevel+1} · ${l.subtitle}`;
+ $("chapterIcon").textContent=l.icon;$("chapterTitle").textContent=l.title;
+ $("chapterDescription").textContent=l.description;$("enterButton").textContent="Отправиться дальше →";
+ showScreen($("chapter"));
+}
+function enterLevel(){
+ const l=levels[currentLevel];collected=0;objects=[];particles=[];spawnTimer=0;
+ player.x=W/2;player.targetX=W/2;
+ $("score").textContent="0";$("target").textContent=l.target;$("heartCount").textContent=heartCount;$("progressFill").style.width="0%";
+ $("levelName").textContent=`${currentLevel+1} / 5 · ${l.title.toUpperCase()}`;
+ showScreen(null);["hud","levelName","progressBar","instruction"].forEach(id=>$(id).classList.remove("hidden"));
+ running=true;lastTime=performance.now();requestAnimationFrame(loop);
+}
+function completeLevel(){
+ const l=levels[currentLevel];
+ inventory.push({icon:l.rewardIcon,name:l.reward,text:l.rewardText});saveGame();
+ $("hud").classList.add("hidden");$("levelName").classList.add("hidden");$("progressBar").classList.add("hidden");$("instruction").classList.add("hidden");
+ chapterMode="reward";$("chapterNumber").textContent="TREASURE FOUND ✨";$("chapterIcon").textContent=l.rewardIcon;
+ $("chapterTitle").textContent=l.reward;$("chapterDescription").textContent=l.rewardText;
+ $("enterButton").textContent=currentLevel===4?"Открыть последнее сокровище →":"Следующий мир →";
+ showScreen($("chapter"));
+}
+function openInventory(){
+ const list=$("inventoryList");
+ if(!inventory.length)list.innerHTML="<p>Твои первые сокровища ещё впереди ✨</p>";
+ else list.innerHTML=inventory.map(item=>`<div class="inventory-item"><span class="inventory-icon">${escapeHTML(item.icon)}</span><div><strong>${escapeHTML(item.name)}</strong><div style="color:#b9a8d3;margin-top:5px">${escapeHTML(item.text)}</div></div></div>`).join("");
+ $("inventoryScreen").classList.remove("hidden");
+}
+function escapeHTML(value){return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));}
+function openSecret(){
+ $("openChest").classList.add("hidden");
+ $("secret").textContent=SECRET_SURPRISE.title+"\n\n"+SECRET_SURPRISE.message;
+ $("secret").classList.remove("hidden");$("restartButton").classList.remove("hidden");
+ tg?.HapticFeedback?.notificationOccurred("success");
+}
+function movePlayer(clientX){
+ if(!running)return;const rect=canvas.getBoundingClientRect();
+ player.targetX=Math.max(20,Math.min(W-20,clientX-rect.left));
+}
+canvas.addEventListener("pointerdown",e=>movePlayer(e.clientX));
+canvas.addEventListener("pointermove",e=>{if(e.buttons||e.pointerType==="touch")movePlayer(e.clientX);});
+
+$("startButton").addEventListener("click",startStory);
+$("enterButton").addEventListener("click",()=>{
+ if(chapterMode==="reward"){
+  currentLevel++;saveGame();
+  if(currentLevel>=levels.length){showScreen($("finalScreen"));return;}
+  openChapter();
+ }else enterLevel();
+});
+$("inventoryButton").addEventListener("click",openInventory);
+$("closeInventory").addEventListener("click",()=>$("inventoryScreen").classList.add("hidden"));
+$("openChest").addEventListener("click",openSecret);
+$("restartButton").addEventListener("click",()=>{
+ currentLevel=0;heartCount=0;inventory=[];
+ try{localStorage.removeItem(STORAGE_KEY);}catch(e){}
+ $("secret").classList.add("hidden");$("restartButton").classList.add("hidden");$("openChest").classList.remove("hidden");
+ openChapter();
+});
+
+loadGame();
+if(currentLevel>0||inventory.length>0)$("startButton").textContent="Продолжить приключение ✨";
+</script>
+</body>
+</html>
